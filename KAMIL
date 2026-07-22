@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generator wizytówek — Practima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --tool-bg:#f6f7f9;
+    --tool-panel:#ffffff;
+    --tool-border:#e4e6ea;
+    --tool-text:#1c2230;
+    --tool-muted:#7a8194;
+    --tool-accent:#c9974f;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Inter',Arial,sans-serif;background:var(--tool-bg);color:var(--tool-text);}
+
+  .topbar{padding:28px 32px 20px;border-bottom:1px solid var(--tool-border);background:var(--tool-panel);}
+  .topbar h1{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:.2px;}
+  .topbar p{margin:0;color:var(--tool-muted);font-size:14px;}
+
+  .layout{display:grid;grid-template-columns:380px 1fr;gap:0;align-items:start;}
+  @media (max-width:920px){.layout{grid-template-columns:1fr;}}
+
+  .panel{padding:28px;border-right:1px solid var(--tool-border);background:var(--tool-panel);min-height:calc(100vh - 90px);}
+  @media (max-width:920px){.panel{border-right:none;border-bottom:1px solid var(--tool-border);min-height:auto;}}
+
+  .section{margin-bottom:26px;}
+  .section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tool-muted);margin-bottom:10px;}
+
+  .tpl-choices{display:flex;gap:10px;}
+  .tpl-choice{flex:1;border:2px solid var(--tool-border);border-radius:10px;padding:8px;cursor:pointer;text-align:center;background:#fff;transition:border-color .15s;}
+  .tpl-choice.active{border-color:var(--tool-accent);}
+  .tpl-swatch{height:38px;border-radius:6px;margin-bottom:8px;}
+  .tpl-swatch.navy{background:linear-gradient(135deg,#0d1420,#1e2c46 60%,#c9974f 100%);}
+  .tpl-swatch.light{background:linear-gradient(135deg,#f5f3ee,#e9e6df 60%,#c9974f 100%);}
+  .tpl-choice span{font-size:12px;font-weight:600;color:var(--tool-text);}
+
+  label.field-label{display:block;font-size:12px;font-weight:600;color:var(--tool-muted);margin:0 0 6px;}
+  input[type=text], input[type=email], input[type=tel]{
+    width:100%;padding:10px 12px;border:1px solid var(--tool-border);border-radius:8px;
+    font-family:inherit;font-size:14px;margin-bottom:14px;background:#fbfbfc;color:var(--tool-text);
+  }
+  input:focus{outline:2px solid var(--tool-accent);outline-offset:1px;border-color:transparent;}
+
+  .photo-upload{border:1px dashed var(--tool-border);border-radius:10px;padding:14px;text-align:center;cursor:pointer;background:#fbfbfc;}
+  .photo-upload:hover{border-color:var(--tool-accent);}
+  .photo-upload input{display:none;}
+  .photo-upload .hint{font-size:12px;color:var(--tool-muted);margin-top:6px;}
+  .photo-upload .btn-text{font-size:13px;font-weight:600;color:var(--tool-text);}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    padding:12px 16px;border-radius:9px;border:none;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .btn-primary{background:var(--tool-text);color:#fff;}
+  .btn-primary:hover{background:#333c4d;}
+  .btn-ghost{background:transparent;border:1px solid var(--tool-border);color:var(--tool-text);margin-top:10px;}
+  .btn-ghost:hover{background:#f1f2f4;}
+
+  .preview-area{padding:40px 32px;display:flex;flex-direction:column;align-items:center;gap:22px;}
+  .preview-wrapper{width:100%;max-width:1000px;position:relative;overflow:hidden;border-radius:14px;
+    box-shadow:0 12px 40px rgba(20,25,40,.14);}
+
+  /* ---- THE CARD ITSELF (fixed intrinsic size for crisp export) ---- */
+  #card{width:1600px;height:800px;transform-origin:top left;display:flex;position:relative;overflow:hidden;font-family:'Inter',Arial,sans-serif;}
+
+  .card-left{width:56%;height:100%;padding:70px 64px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2;}
+  .card-right{width:44%;height:100%;position:relative;overflow:hidden;}
+
+  .accent-bar{position:absolute;left:0;top:0;bottom:0;width:6px;}
+  .accent-line{width:64px;height:3px;margin-bottom:22px;}
+
+  .name-block{margin:0 0 14px;}
+  .name-line{display:block;font-size:58px;font-weight:800;line-height:1.06;letter-spacing:.2px;text-transform:uppercase;word-break:break-word;}
+  .position{font-size:24px;font-weight:500;margin-bottom:26px;}
+  .divider{width:340px;height:1px;margin-bottom:28px;}
+  .field{margin-bottom:18px;}
+  .field .label{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;}
+  .field .value{font-size:21px;font-weight:500;}
+  .company{font-size:16px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-top:6px;}
+
+  .photo-wrap{position:absolute;inset:0;}
+  .photo-wrap img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block;}
+  .photo-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#8a92a5;}
+  .photo-placeholder svg{width:64px;height:64px;opacity:.5;}
+  .seam{position:absolute;left:0;top:0;bottom:0;width:210px;z-index:1;}
+
+  /* ---- NAVY / GOLD TEMPLATE ---- */
+  .tpl-navy .card-left{background:linear-gradient(160deg,#0c1220 0%,#182640 100%);}
+  .tpl-navy .card-right{background:radial-gradient(circle at 62% 38%,#d6d9dd 0%,#9aa1ab 55%,#767d88 100%);}
+  .tpl-navy .seam{background:linear-gradient(to right,#12203a,rgba(18,32,58,0));}
+  .tpl-navy .accent-bar{background:#c9974f;display:block;}
+  .tpl-navy .accent-line{display:none;}
+  .tpl-navy .name-line{color:#ffffff;}
+  .tpl-navy .position{color:#c9974f;}
+  .tpl-navy .divider{background:rgba(255,255,255,.18);}
+  .tpl-navy .field .label{color:#8592b0;}
+  .tpl-navy .field .value{color:#ffffff;}
+  .tpl-navy .company{color:#8592b0;}
+  .tpl-navy .card-left{padding-left:78px;}
+
+  /* ---- LIGHT MINIMAL TEMPLATE ---- */
+  .tpl-light .card-left{background:linear-gradient(160deg,#f7f5f0 0%,#eeece5 100%);}
+  .tpl-light .card-right{background:radial-gradient(circle at 62% 38%,#f2f1ee 0%,#dcdad4 55%,#c7c5be 100%);}
+  .tpl-light .seam{background:linear-gradient(to right,#f2f0ea,rgba(242,240,234,0));}
+  .tpl-light .accent-line{background:#c9974f;display:block;}
+  .tpl-light .accent-bar{display:none;}
+  .tpl-light .name-line{color:#16213e;}
+  .tpl-light .position{color:#c9974f;}
+  .tpl-light .divider{background:rgba(22,33,62,.18);}
+  .tpl-light .field .label{color:#9a9a9a;}
+  .tpl-light .field .value{color:#16213e;}
+  .tpl-light .company{color:#9a9a9a;}
+
+  .footnote{font-size:12px;color:var(--tool-muted);text-align:center;max-width:600px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Generator wizytówek</h1>
+  <p>Practima — wpisz swoje dane, wybierz szablon i pobierz gotową wizytówkę w wysokiej jakości.</p>
+</div>
+
+<div class="layout">
+  <div class="panel">
+
+    <div class="section">
+      <div class="section-title">Szablon</div>
+      <div class="tpl-choices">
+        <div class="tpl-choice active" id="choiceNavy" onclick="setTemplate('navy')">
+          <div class="tpl-swatch navy"></div>
+          <span>Granat + złoto</span>
+        </div>
+        <div class="tpl-choice" id="choiceLight" onclick="setTemplate('light')">
+          <div class="tpl-swatch light"></div>
+          <span>Jasny minimal</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Zdjęcie</div>
+      <label class="photo-upload" for="photoInput">
+        <div class="btn-text">Kliknij, aby wgrać zdjęcie</div>
+        <div class="hint">Najlepiej portret, jasne tło, proporcje pionowe</div>
+        <input type="file" id="photoInput" accept="image/*">
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Dane</div>
+      <label class="field-label">Imię</label>
+      <input type="text" id="inImie" placeholder="np. Kamil">
+      <label class="field-label">Nazwisko</label>
+      <input type="text" id="inNazwisko" placeholder="np. Adamczyk">
+      <label class="field-label">Stanowisko</label>
+      <input type="text" id="inStanowisko" placeholder="np. Sales Manager">
+      <label class="field-label">Telefon</label>
+      <input type="tel" id="inTelefon" placeholder="np. +48 600 000 000">
+      <label class="field-label">E-mail</label>
+      <input type="email" id="inEmail" placeholder="np. imie.nazwisko@practima.io">
+      <label class="field-label">Nazwa firmy / szkoły</label>
+      <input type="text" id="inFirma" value="PRACTIMA">
+    </div>
+
+    <button class="btn btn-primary" id="downloadBtn">Pobierz wizytówkę (PNG)</button>
+    <button class="btn btn-ghost" id="resetBtn">Wyczyść dane</button>
+
+  </div>
+
+  <div class="preview-area">
+    <div class="preview-wrapper" id="previewWrapper">
+      <div id="card" class="tpl-navy">
+        <div class="card-left">
+          <div class="accent-bar"></div>
+          <div class="accent-line"></div>
+          <h1 class="name-block">
+            <span class="name-line" id="prevImie">IMIĘ</span>
+            <span class="name-line" id="prevNazwisko">NAZWISKO</span>
+          </h1>
+          <div class="position" id="prevStanowisko">Stanowisko</div>
+          <div class="divider"></div>
+          <div class="field">
+            <div class="label">Telefon</div>
+            <div class="value" id="prevTelefon">+48 000 000 000</div>
+          </div>
+          <div class="field">
+            <div class="label">E-mail</div>
+            <div class="value" id="prevEmail">imie@firma.pl</div>
+          </div>
+          <div class="company" id="prevFirma">PRACTIMA</div>
+        </div>
+        <div class="card-right">
+          <div class="seam"></div>
+          <div class="photo-wrap">
+            <img id="prevPhoto" style="display:none;">
+            <div class="photo-placeholder" id="photoPlaceholder">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.9-2.2 4.9-4.9S14.7 2.2 12 2.2 7.1 4.4 7.1 7.1 9.3 12 12 12zm0 2.5c-3.5 0-10.5 1.8-10.5 5.3V22h21v-2.2c0-3.5-7-5.3-10.5-5.3z"/></svg>
+              <span style="font-size:14px;">Podgląd zdjęcia</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="footnote">Wizytówka jest generowana lokalnie w Twojej przeglądarce — żadne dane ani zdjęcie nie są nigdzie wysyłane.</p>
+  </div>
+</div>
+
+<script>
+  const ids = ['inImie','inNazwisko','inStanowisko','inTelefon','inEmail','inFirma'];
+  const map = {
+    inImie:{el:'prevImie', fallback:'IMIĘ'},
+    inNazwisko:{el:'prevNazwisko', fallback:'NAZWISKO'},
+    inStanowisko:{el:'prevStanowisko', fallback:'Stanowisko'},
+    inTelefon:{el:'prevTelefon', fallback:'+48 000 000 000'},
+    inEmail:{el:'prevEmail', fallback:'imie@firma.pl'},
+    inFirma:{el:'prevFirma', fallback:'PRACTIMA'}
+  };
+
+  function refreshField(inputId){
+    const cfg = map[inputId];
+    const val = document.getElementById(inputId).value.trim();
+    document.getElementById(cfg.el).textContent = val || cfg.fallback;
+  }
+
+  ids.forEach(id=>{
+    document.getElementById(id).addEventListener('input', ()=>refreshField(id));
+  });
+
+  document.getElementById('photoInput').addEventListener('change', function(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      const img = document.getElementById('prevPhoto');
+      img.src = ev.target.result;
+      img.style.display = 'block';
+      document.getElementById('photoPlaceholder').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function setTemplate(name){
+    const card = document.getElementById('card');
+    card.className = name === 'navy' ? 'tpl-navy' : 'tpl-light';
+    document.getElementById('choiceNavy').classList.toggle('active', name==='navy');
+    document.getElementById('choiceLight').classList.toggle('active', name==='light');
+  }
+
+  function fitCard(){
+    const wrapper = document.getElementById('previewWrapper');
+    const card = document.getElementById('card');
+    const scale = wrapper.clientWidth / 1600;
+    card.style.transform = 'scale(' + scale + ')';
+    wrapper.style.height = (800*scale) + 'px';
+  }
+  window.addEventListener('resize', fitCard);
+  window.addEventListener('load', fitCard);
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    ids.forEach(id=>{ document.getElementById(id).value = (id==='inFirma') ? 'PRACTIMA' : ''; refreshField(id); });
+    document.getElementById('prevPhoto').style.display='none';
+    document.getElementById('prevPhoto').src='';
+    document.getElementById('photoPlaceholder').style.display='flex';
+    document.getElementById('photoInput').value = '';
+  });
+
+  document.getElementById('downloadBtn').addEventListener('click', function(){
+    const card = document.getElementById('card');
+    const prevTransform = card.style.transform;
+    card.style.transform = 'none'; // render at full native resolution
+    html2canvas(card, {scale:2, backgroundColor:null, useCORS:true}).then(function(canvas){
+      card.style.transform = prevTransform;
+      const imie = document.getElementById('inImie').value.trim() || 'wizytowka';
+      const nazwisko = document.getElementById('inNazwisko').value.trim() || '';
+      const filename = ('wizytowka-' + imie + '-' + nazwisko).toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-') + '.png';
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }).catch(function(){
+      card.style.transform = prevTransform;
+      alert('Nie udało się wygenerować pliku. Spróbuj ponownie lub użyj innej przeglądarki.');
+    });
+  });
+
+  // init
+  ids.forEach(refreshField);
+  refreshField('inFirma');
+</script>
+
+</body>
+</html>
